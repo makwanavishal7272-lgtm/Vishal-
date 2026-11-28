@@ -1,0 +1,6 @@
+{
+  "name": "Vishal AI Agent",
+  "description": "Multilingual AI Agent suite with Gemini chat, social content creator, Reel/Shorts scripts, Veo video prompts, image prompts, SEO tools, voice I/O, and synced history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

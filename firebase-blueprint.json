@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Per-user profile and language/voice preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching path userId."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional display name for the user."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["GUJARATI", "HINDI", "ENGLISH"],
+          "description": "Preferred UI and AI output language (defaults to GUJARATI)."
+        },
+        "autoSpeak": {
+          "type": "boolean",
+          "description": "Whether AI chat replies are automatically read aloud via TTS."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "Text-to-speech playback rate between 0.5 and 2.0."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "language", "autoSpeak", "speechRate", "createdAt", "updatedAt"]
+    },
+    "ChatConversation": {
+      "title": "ChatConversation",
+      "description": "Metadata for a user's AI assistant conversation thread.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Conversation title."
+        },
+        "agentType": {
+          "type": "string",
+          "enum": ["GENERAL", "PRODUCTIVITY", "BUSINESS", "GUJARATI_WRITER", "CODING"],
+          "description": "Specialized AI agent persona."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["GUJARATI", "HINDI", "ENGLISH"],
+          "description": "Primary language used in this thread."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Snippet of the latest message."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of messages in the conversation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last activity timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "agentType",
+        "language",
+        "lastMessagePreview",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual user or Gemini model message inside a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Parent conversation document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "MODEL"],
+          "description": "Message sender role."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message text content."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["GUJARATI", "HINDI", "ENGLISH"],
+          "description": "Language of the message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "conversationId", "role", "content", "language", "createdAt"]
+    },
+    "PersonalItem": {
+      "title": "PersonalItem",
+      "description": "Personal note, reminder, or task managed by the AI Assistant module.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["NOTE", "REMINDER", "TASK"],
+          "description": "Type of personal item."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PERSONAL", "WORK", "CONTENT_CREATION", "REMINDERS"],
+          "description": "Optional task category for organizing notes, tasks, and reminders (backward-compatible with existing records)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Item title."
+        },
+        "content": {
+          "type": "string",
+          "description": "Detailed note body or task details."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Completion flag for tasks and reminders."
+        },
+        "dueDateText": {
+          "type": "string",
+          "description": "Optional reminder date/time label."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"],
+          "description": "Priority level."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "itemType",
+        "title",
+        "content",
+        "completed",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedDraft": {
+      "title": "SavedDraft",
+      "description": "Saved AI-generated social media content, video script, or prompt draft.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "toolType": {
+          "type": "string",
+          "enum": [
+            "CHAT_EXPORT",
+            "FACEBOOK_POST",
+            "INSTAGRAM_REEL",
+            "YOUTUBE_SHORTS",
+            "GUJARATI_MOTIVATION",
+            "TEN_SEC_SCENES",
+            "VEO_VIDEO_PROMPT",
+            "IMAGE_THUMBNAIL_PROMPT",
+            "SEO_KIT",
+            "CAPTION",
+            "CONTENT_CALENDAR"
+          ],
+          "description": "Creator tool or assistant source that generated this draft."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["FACEBOOK", "INSTAGRAM", "YOUTUBE", "GENERAL"],
+          "description": "Target social media platform."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["GUJARATI", "HINDI", "ENGLISH"],
+          "description": "Content language."
+        },
+        "title": {
+          "type": "string",
+          "description": "Draft title."
+        },
+        "promptInput": {
+          "type": "string",
+          "description": "Original topic or prompt input."
+        },
+        "content": {
+          "type": "string",
+          "description": "Generated and optionally user-edited content body."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 15 string tags."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "toolType",
+        "platform",
+        "language",
+        "title",
+        "promptInput",
+        "content",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarEntry": {
+      "title": "CalendarEntry",
+      "description": "Content calendar entry for planning social media posts and reels.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Planned content title."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["FACEBOOK", "INSTAGRAM", "YOUTUBE", "GENERAL"],
+          "description": "Target platform."
+        },
+        "scheduledDate": {
+          "type": "string",
+          "description": "Scheduled date string (YYYY-MM-DD or display date)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["IDEA", "DRAFT", "SCHEDULED", "PUBLISHED"],
+          "description": "Workflow stage for the planned post."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Script summary, hashtags, or posting notes."
+        },
+        "linkedDraftId": {
+          "type": "string",
+          "description": "Optional reference to a SavedDraft document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "platform",
+        "scheduledDate",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User profile and language/voice preferences."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ChatConversation" },
+      "description": "User's AI chat conversation threads."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user's conversation thread."
+    },
+    "/users/{userId}/personal_items/{itemId}": {
+      "schema": { "$ref": "#/entities/PersonalItem" },
+      "description": "User's personal notes, reminders, and tasks."
+    },
+    "/users/{userId}/saved_drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/SavedDraft" },
+      "description": "User's saved AI-generated posts, scripts, and prompts."
+    },
+    "/users/{userId}/calendar_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/CalendarEntry" },
+      "description": "User's social media content calendar entries."
+    }
+  }
+}

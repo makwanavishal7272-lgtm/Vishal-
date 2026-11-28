@@ -1,0 +1,26 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-android-vishalai-e7fe670b-befe-43b3-9724-b62165e2fd54",
+      "rules": "firestore.rules"
+    }
+  ],
+  "functions": [
+    {
+      "source": "backend/did-proxy",
+      "codebase": "did-proxy",
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ],
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    }
+  }
+}

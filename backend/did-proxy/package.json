@@ -1,0 +1,20 @@
+{
+  "name": "vishal-ai-did-proxy",
+  "version": "1.0.0",
+  "description": "Firebase Cloud Functions v2 secure proxy for D-ID Talks API (keeps DID_API_KEY off Android clients).",
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "deploy": "firebase deploy --only functions:didProxy"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

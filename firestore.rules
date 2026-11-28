@@ -1,0 +1,262 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['GUJARATI', 'HINDI', 'ENGLISH'];
+    }
+
+    function isValidPlatform(platform) {
+      return platform in ['FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'GENERAL'];
+    }
+
+    function isValidAgentType(agent) {
+      return agent in ['GENERAL', 'PRODUCTIVITY', 'BUSINESS', 'GUJARATI_WRITER', 'CODING'];
+    }
+
+    function isValidToolType(tool) {
+      return tool in [
+        'CHAT_EXPORT',
+        'FACEBOOK_POST',
+        'INSTAGRAM_REEL',
+        'YOUTUBE_SHORTS',
+        'GUJARATI_MOTIVATION',
+        'TEN_SEC_SCENES',
+        'VEO_VIDEO_PROMPT',
+        'IMAGE_THUMBNAIL_PROMPT',
+        'SEO_KIT',
+        'CAPTION',
+        'CONTENT_CALENDAR'
+      ];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId == userId &&
+             isValidLanguage(data.language) &&
+             data.autoSpeak is bool &&
+             data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 2.0 &&
+             (!('displayName' in data) || data.displayName == null || (data.displayName is string && data.displayName.size() <= 100)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             isValidAgentType(data.agentType) &&
+             isValidLanguage(data.language) &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.userId == userId &&
+             data.conversationId == conversationId &&
+             data.role in ['USER', 'MODEL'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 30000 &&
+             isValidLanguage(data.language) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidTaskCategory(cat) {
+      return cat in ['PERSONAL', 'WORK', 'CONTENT_CREATION', 'REMINDERS'];
+    }
+
+    function isValidPersonalItem(data, userId) {
+      return data.userId == userId &&
+             data.itemType in ['NOTE', 'REMINDER', 'TASK'] &&
+             (!('category' in data) || isValidTaskCategory(data.category)) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 10000 &&
+             data.completed is bool &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             (!('dueDateText' in data) || data.dueDateText == null || (data.dueDateText is string && data.dueDateText.size() <= 100)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedDraft(data, userId) {
+      return data.userId == userId &&
+             isValidToolType(data.toolType) &&
+             isValidPlatform(data.platform) &&
+             isValidLanguage(data.language) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.promptInput is string && data.promptInput.size() <= 3000 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 30000 &&
+             data.tags is list && data.tags.size() <= 15 &&
+             (data.tags.size() == 0 || data.tags[0] is string) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCalendarEntry(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             isValidPlatform(data.platform) &&
+             data.scheduledDate is string && data.scheduledDate.size() >= 1 && data.scheduledDate.size() <= 40 &&
+             data.status in ['IDEA', 'DRAFT', 'SCHEDULED', 'PUBLISHED'] &&
+             data.notes is string && data.notes.size() <= 5000 &&
+             (!('linkedDraftId' in data) || data.linkedDraftId == null || (data.linkedDraftId is string && data.linkedDraftId.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER ROOT & PREFERENCES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'language', 'autoSpeak', 'speechRate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'language', 'autoSpeak', 'speechRate', 'createdAt', 'updatedAt']) &&
+                       isValidUserPreferences(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserPreferences(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'autoSpeak', 'speechRate', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- CONVERSATIONS ---
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'agentType', 'language', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'agentType', 'language', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         isValidConversation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'agentType', 'language', 'lastMessagePreview', 'messageCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        // --- MESSAGES SUBCOLLECTION ---
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(conversationId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll(['userId', 'conversationId', 'role', 'content', 'language', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'conversationId', 'role', 'content', 'language', 'createdAt']) &&
+                           isValidMessage(incoming(), userId, conversationId) &&
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      // --- PERSONAL NOTES, REMINDERS & TASKS ---
+      match /personal_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'itemType', 'title', 'content', 'completed', 'priority', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemType', 'category', 'title', 'content', 'completed', 'dueDateText', 'priority', 'createdAt', 'updatedAt']) &&
+                         isValidPersonalItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidPersonalItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['itemType', 'category', 'title', 'content', 'completed', 'dueDateText', 'priority', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // --- SAVED AI DRAFTS & PROMPTS ---
+      match /saved_drafts/{draftId} {
+        allow get: if isOwner(userId) && isValidId(draftId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(draftId) &&
+                         incoming().keys().hasAll(['userId', 'toolType', 'platform', 'language', 'title', 'promptInput', 'content', 'tags', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'toolType', 'platform', 'language', 'title', 'promptInput', 'content', 'tags', 'createdAt', 'updatedAt']) &&
+                         isValidSavedDraft(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(draftId) &&
+                         isValidSavedDraft(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().toolType == existing().toolType &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'platform', 'language', 'promptInput', 'content', 'tags', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(draftId);
+      }
+
+      // --- CONTENT CALENDAR ENTRIES ---
+      match /calendar_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'platform', 'scheduledDate', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'platform', 'scheduledDate', 'status', 'notes', 'linkedDraftId', 'createdAt', 'updatedAt']) &&
+                         isValidCalendarEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidCalendarEntry(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'platform', 'scheduledDate', 'status', 'notes', 'linkedDraftId', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+  }
+}
